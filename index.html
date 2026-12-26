@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mirpurkhas Services</title>
+<meta name="claude:search" content="A local services finder for Mirpurkhas. Pick a service, search by area, then call or WhatsApp a worker, or send a worker registration. English, Urdu and Sindhi.">
+<style>
+:root{box-sizing:border-box;--bg:#f4f8f6;--card:#fff;--ink:#14302a;--line:#c5d6d0;--brand:#0f5c4a;--on:#fff;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a17;--card:#1a2a25;--ink:#e8f3ef;--line:#34504a;--brand:#5cc7a8;--on:#06231b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a17;--card:#1a2a25;--ink:#e8f3ef;--line:#34504a;--brand:#5cc7a8;--on:#06231b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;color:var(--brand);font-size:26px}
+input,select,button,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px}
+input,select{width:100%}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.on,.main{background:var(--brand);color:var(--on);border-color:var(--brand)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.btn{text-align:center;text-decoration:none}
+form{display:flex;flex-direction:column;gap:10px}
+label.check{display:flex;gap:8px}label.check input{width:auto;min-height:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Mirpurkhas Services</h1>
+<div id="sub"></div>
+<div class="row" id="langs"></div>
+<input id="q" aria-label="Search by name or area">
+<div class="grid" id="tiles"></div>
+<div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
+<details class="card">
+<summary id="reg"></summary>
+<form id="form">
+<input name="Name" placeholder="Full name" aria-label="Full name" required>
+<input name="Mobile" type="tel" placeholder="Mobile number" aria-label="Mobile number" required>
+<select name="Service" aria-label="Service" id="sel"></select>
+<fieldset id="tutor" hidden disabled style="border:0;margin:0;padding:0">
+<input name="Qualification" placeholder="Qualification, e.g. BSc, BEd" aria-label="Qualification" required>
+<input name="Specialized subjects" placeholder="Specialized subjects, e.g. Physics, Maths" aria-label="Specialized subjects" required style="margin-top:10px">
+</fieldset>
+<input name="Area" placeholder="Area or mohalla" aria-label="Area or mohalla" required>
+<label class="check"><input type="checkbox" required> I agree to my name, number and work details being shown to customers.</label>
+<button class="main">Register</button>
+<div id="status" role="status"></div>
+</form>
+</details>
+</main>
+<script>
+// Your WhatsApp number for registrations, e.g. "92300XXXXXXX"
+// Paste your Google Apps Script web app link between the quotes
+const API="";
+// Add real workers here, only with their permission:
+// {name:"",service:0,area:"",phone:"92..."}
+// Home tutor (service:4) also: qualification:"",subjects:""
+let WORKERS=[];
+const S=[["Electrician","الیکٹریشن","اليڪٽريشن"],["Plumber","پلمبر","پلمبر"],["AC & Fridge","اے سی اور فریج","اي سي ۽ فرج"],["Motorcycle","موٹر سائیکل","موٽر سائيڪل"],["Home Tutor","ہوم ٹیوٹر","هوم ٽيوٽر"],["Other","دیگر","ٻيا"]];
+const T=[["Find a worker near you","Search name or area","Register as a worker","No workers listed yet."],["اپنے قریب کاریگر تلاش کریں","نام یا علاقہ لکھیں","کاریگر کے طور پر رجسٹر ہوں","ابھی کوئی کاریگر درج نہیں۔"],["پنهنجي ويجهو ڪاريگر ڳوليو","نالو يا علائقو لکو","ڪاريگر طور رجسٽر ٿيو","اڃا ڪو ڪاريگر داخل ناهي."]];
+let l=0,pick=null;
+const $=id=>document.getElementById(id);
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+function link(text,href){const a=el("a",text,"btn");a.href=href;a.target="_blank";a.rel="noopener";return a}
+function draw(){
+const dir=l?"rtl":"ltr";
+["sub","q","tiles","list","reg"].forEach(i=>$(i).dir=dir);
+$("sub").textContent=T[l][0];$("q").placeholder=T[l][1];$("reg").textContent=T[l][2];
+$("langs").replaceChildren(...["English","اردو","سنڌي"].map((n,i)=>{const b=el("button",n,i==l?"on":"");b.onclick=()=>{l=i;draw()};return b}));
+$("tiles").replaceChildren(...S.map((s,i)=>{const b=el("button",s[l],i===pick?"on":"");b.onclick=()=>{pick=pick===i?null:i;draw()};return b}));
+const q=$("q").value.trim().toLowerCase();
+const extra=w=>w.service===4?[w.qualification,w.subjects].filter(Boolean).join(" · "):"";
+const found=WORKERS.filter(w=>(pick===null||w.service===pick)&&(w.name+" "+w.area+" "+extra(w)).toLowerCase().includes(q));
+$("list").replaceChildren(...(found.length?found.map(w=>{const c=el("div","","card"),r=el("div","","row");r.append(link("Call","tel:+"+w.phone),link("WhatsApp","https://wa.me/"+w.phone));c.append(el("strong",w.name),el("div",S[w.service][l]+" · "+w.area),el("div",extra(w)),r);return c}):[el("div",T[l][3],"card")]));
+}
+S.forEach((s,i)=>$("sel").add(new Option(s[0],s[0])));
+$("q").oninput=draw;
+$("sel").onchange=()=>{const t=$("sel").selectedIndex!==4;$("tutor").hidden=t;$("tutor").disabled=t};
+async function load(){
+if(!API)return;
+try{WORKERS=await (await fetch(API)).json();draw()}catch(e){$("list").textContent="Could not load workers. Check your internet and reload."}
+}
+$("form").onsubmit=async e=>{
+e.preventDefault();
+const f=e.target,st=$("status"),btn=f.querySelector("button");
+if(!API){st.textContent="Registration is not set up yet.";return}
+btn.disabled=true;st.textContent="Saving...";
+try{
+const r=await (await fetch(API,{method:"POST",body:new URLSearchParams(new FormData(f))})).json();
+st.textContent=r.msg;
+if(r.ok){f.reset();$("sel").onchange();load()}
+}catch(err){st.textContent="Could not save. Please try again."}
+btn.disabled=false;
+};
+load();
+draw();
+</script>
+</body>
+</html>
