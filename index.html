@@ -42,6 +42,7 @@ label.check{display:flex;gap:8px}label.check input{width:auto;min-height:0}
 <input name="Qualification" placeholder="Qualification, e.g. BSc, BEd" aria-label="Qualification" required>
 <input name="Specialized subjects" placeholder="Specialized subjects, e.g. Physics, Maths" aria-label="Specialized subjects" required style="margin-top:10px">
 </fieldset>
+<input name="Other service" id="other" placeholder="Write your service, e.g. Cook" aria-label="Your service" maxlength="40" hidden disabled required>
 <input name="Area" placeholder="Area or mohalla" aria-label="Area or mohalla" required>
 <label class="check"><input type="checkbox" required> I agree to my name, number and work details being shown to customers.</label>
 <button class="main">Register</button>
@@ -57,7 +58,7 @@ const API="https://script.google.com/macros/s/AKfycbye9mYudyYSjQj3lTsTosShCVs6gQ
 // {name:"",service:0,area:"",phone:"92..."}
 // Home tutor (service:4) also: qualification:"",subjects:""
 let WORKERS=[];
-const S=[["Electrician","الیکٹریشن","اليڪٽريشن"],["Plumber","پلمبر","پلمبر"],["AC & Fridge","اے سی اور فریج","اي سي ۽ فرج"],["Motorcycle","موٹر سائیکل","موٽر سائيڪل"],["Home Tutor","ہوم ٹیوٹر","هوم ٽيوٽر"],["Carpenter","بڑھئی","واڍو"],["Painter","رنگ ساز","رنگساز"],["Mason","راج مستری","رازو"],["Welder","ویلڈر","ويلڊر"],["Mobile Repair","موبائل مرمت","موبائل مرمت"],["Tailor","درزی","درزي"],["Driver","ڈرائیور","ڊرائيور"],["Other","دیگر","ٻيا"]];
+const S=[["Electrician","الیکٹریشن","اليڪٽريشن"],["Plumber","پلمبر","پلمبر"],["AC & Fridge","اے سی اور فریج","اي سي ۽ فرج"],["Motorcycle","موٹر سائیکل","موٽر سائيڪل"],["Home Tutor","ہوم ٹیوٹر","هوم ٽيوٽر"],["Carpenter","بڑھئی","واڍو"],["Painter","رنگ ساز","رنگساز"],["Mason","راج مستری","رازو"],["Welder","ویلڈر","ويلڊر"],["Mobile Repair","موبائل مرمت","موبائل مرمت"],["Tailor","درزی","درزي"],["Driver","ڈرائیور","ڊرائيور"],["Health Technician","ہیلتھ ٹیکنیشن","هيلٿ ٽيڪنيشن"],["Other","دیگر","ٻيا"]];
 const T=[["Find a worker near you","Search name or area","Register as a worker","No workers listed yet."],["اپنے قریب کاریگر تلاش کریں","نام یا علاقہ لکھیں","کاریگر کے طور پر رجسٹر ہوں","ابھی کوئی کاریگر درج نہیں۔"],["پنهنجي ويجهو ڪاريگر ڳوليو","نالو يا علائقو لکو","ڪاريگر طور رجسٽر ٿيو","اڃا ڪو ڪاريگر داخل ناهي."]];
 let l=0,pick=null;
 const $=id=>document.getElementById(id);
@@ -70,13 +71,13 @@ $("sub").textContent=T[l][0];$("q").placeholder=T[l][1];$("reg").textContent=T[l
 $("langs").replaceChildren(...["English","اردو","سنڌي"].map((n,i)=>{const b=el("button",n,i==l?"on":"");b.onclick=()=>{l=i;draw()};return b}));
 $("tiles").replaceChildren(...S.map((s,i)=>{const b=el("button",s[l],i===pick?"on":"");b.onclick=()=>{pick=pick===i?null:i;draw()};return b}));
 const q=$("q").value.trim().toLowerCase();
-const extra=w=>w.service===4?[w.qualification,w.subjects].filter(Boolean).join(" · "):"";
-const found=WORKERS.filter(w=>(pick===null||w.service===pick)&&(w.name+" "+w.area+" "+extra(w)).toLowerCase().includes(q));
-$("list").replaceChildren(...(found.length?found.map(w=>{const c=el("div","","card"),r=el("div","","row");r.append(link("Call","tel:+"+w.phone),link("WhatsApp","https://wa.me/"+w.phone));c.append(el("strong",w.name),el("div",S[w.service][l]+" · "+w.area),el("div",extra(w)),r);return c}):[el("div",T[l][3],"card")]));
+const extra=w=>w.service===4||w.service===12?[w.qualification,w.subjects].filter(Boolean).join(" · "):"";
+const found=WORKERS.filter(w=>(pick===null||w.service===pick)&&(w.name+" "+w.area+" "+extra(w)+" "+(w.subjects||"")).toLowerCase().includes(q));
+$("list").replaceChildren(...(found.length?found.map(w=>{const c=el("div","","card"),r=el("div","","row");r.append(link("Call","tel:+"+w.phone),link("WhatsApp","https://wa.me/"+w.phone));c.append(el("strong",w.name),el("div",(w.service===13&&w.subjects?w.subjects:S[w.service][l])+" · "+w.area),el("div",extra(w)),r);return c}):[el("div",T[l][3],"card")]));
 }
 S.forEach((s,i)=>$("sel").add(new Option(s[0],s[0])));
 $("q").oninput=draw;
-$("sel").onchange=()=>{const t=$("sel").selectedIndex!==4;$("tutor").hidden=t;$("tutor").disabled=t};
+$("sel").onchange=()=>{const v=$("sel").value,t=v!=="Home Tutor"&&v!=="Health Technician",sb=$("form").elements["Specialized subjects"];$("tutor").hidden=t;$("tutor").disabled=t;sb.hidden=sb.disabled=v!=="Home Tutor";$("other").hidden=$("other").disabled=v!=="Other"};
 async function load(){
 if(!API)return;
 try{WORKERS=await (await fetch(API)).json();draw()}catch(e){$("list").textContent="Could not load workers. Check your internet and reload."}
